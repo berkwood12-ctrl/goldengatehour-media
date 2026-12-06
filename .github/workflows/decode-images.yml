@@ -1,0 +1,31 @@
+name: Decode base64 images
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode base64 images and clean up
+        run: |
+          set -euo pipefail
+          shopt -s globstar nullglob
+          decoded=0
+          for f in **/*.b64; do
+            out="${f%.b64}"
+            mkdir -p "$(dirname "$out")"
+            base64 -d "$f" > "$out"
+            rm "$f"
+            decoded=$((decoded + 1))
+          done
+          echo "Decoded $decoded files"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add decoded JPEG photos and remove temporary base64 files"
+          git push
